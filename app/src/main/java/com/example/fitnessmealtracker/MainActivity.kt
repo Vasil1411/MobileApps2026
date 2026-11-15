@@ -1,6 +1,7 @@
 package com.example.fitnessmealtracker
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +27,7 @@ import com.example.fitnessmealtracker.ui.meals.MealViewModel
 import com.example.fitnessmealtracker.ui.theme.FitnessMealTrackerTheme
 import com.example.fitnessmealtracker.ui.workouts.PedometerScreen
 import com.example.fitnessmealtracker.ui.workouts.PedometerViewModel
+import com.example.fitnessmealtracker.data.sensor.PedometerService
 import com.example.fitnessmealtracker.ui.workouts.StepHistoryScreen
 import com.example.fitnessmealtracker.ui.workouts.WorkoutsScreen
 import com.example.fitnessmealtracker.ui.workouts.WorkoutsViewModel
@@ -42,7 +44,7 @@ class MainActivity : ComponentActivity() {
             FitnessMealTrackerTheme(darkTheme = isDarkTheme) {
                 val context = LocalContext.current
 
-                // Автоматично изискване на разрешение за стъпките при стартиране
+                // Автоматично изискване на разрешение за стъпките и нотификациите при стартиране
                 val permissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission()
                 ) { _ -> }
@@ -56,6 +58,25 @@ class MainActivity : ComponentActivity() {
                         ) {
                             permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                         }
+                    }
+
+                    // За Android 13+ (API 33) изискваме и разрешение за показване на нотификация (задължително за Foreground Service)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        if (ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+
+                    // Стартираме фоновата услуга за стъпкомера автоматично
+                    val serviceIntent = Intent(context, PedometerService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        ContextCompat.startForegroundService(context, serviceIntent)
+                    } else {
+                        context.startService(serviceIntent)
                     }
                 }
 
