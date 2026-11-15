@@ -1,6 +1,7 @@
 package com.example.fitnessmealtracker.ui.workouts
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -83,40 +84,93 @@ fun WorkoutsScreen(viewModel: WorkoutsViewModel) {
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp)
+                                .padding(vertical = 6.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp)
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(text = workout.title, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        text = workout.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     Row {
-                                        TextButton(onClick = {
-                                            workoutToEdit = workout
-                                            editTitleInput = workout.title
-                                            editDateInput = workout.date.ifBlank { dateFormat.format(Date()) }
-                                            editDurationInput = workout.durationMinutes.toString()
-                                            editCaloriesInput = workout.caloriesBurned.toString()
-                                        }) {
-                                            Text("Редактирай")
+                                        TextButton(
+                                            onClick = {
+                                                workoutToEdit = workout
+                                                editTitleInput = workout.title
+                                                editDateInput = workout.date.ifBlank { dateFormat.format(Date()) }
+                                                editDurationInput = workout.durationMinutes.toString()
+                                                editCaloriesInput = workout.caloriesBurned.toString()
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                        ) {
+                                            Text("✏️ Редактирай", style = MaterialTheme.typography.bodySmall)
                                         }
-                                        TextButton(onClick = { viewModel.deleteWorkout(workout) }) {
-                                            Text("Изтрий", color = MaterialTheme.colorScheme.error)
+                                        TextButton(
+                                            onClick = { viewModel.deleteWorkout(workout) },
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                        ) {
+                                            Text("🗑️ Изтрий", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                                         }
                                     }
                                 }
-                                Text(text = "⏱ Продължителност: ${workout.durationMinutes} мин")
-                                Text(text = "🔥 Изгорени калории: ${workout.caloriesBurned} kcal")
-                                Text(text = "📅 Дата: ${workout.date}", style = MaterialTheme.typography.bodySmall)
 
+                                Spacer(modifier = Modifier.height(4.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Button(
-                                    onClick = { selectedWorkoutForExercises = workout },
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "⏱ Продължителност: ${workout.durationMinutes} мин",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = workout.date,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = "🔥 Изгорени калории: ${workout.caloriesBurned} kcal",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("💪 Управление на упражненията")
+                                    TextButton(
+                                        onClick = { selectedWorkoutForExercises = workout },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("💪 Управление на упражненията", color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             }
                         }
@@ -208,7 +262,7 @@ fun WorkoutsScreen(viewModel: WorkoutsViewModel) {
                     val calories = caloriesInput.toIntOrNull()
 
                     if (titleInput.isBlank() || duration == null || duration <= 0 || calories == null || calories < 0) {
-                        errorMessage = "Моля, попълнете правилно всички полета (име и валидни числа)!"
+                        errorMessage = "Моля, попълнете правилно всички полета!"
                     } else {
                         errorMessage = null
                         viewModel.insertWorkout(
@@ -271,15 +325,9 @@ fun WorkoutsScreen(viewModel: WorkoutsViewModel) {
                             value = editDateInput,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Дата (ДД.ММ.ГГГГ)") },
+                            label = { Text("Дата") },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = false,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            enabled = false
                         )
                     }
 
@@ -309,19 +357,17 @@ fun WorkoutsScreen(viewModel: WorkoutsViewModel) {
                 Button(onClick = {
                     val duration = editDurationInput.toIntOrNull() ?: workout.durationMinutes
                     val calories = editCaloriesInput.toIntOrNull() ?: workout.caloriesBurned
-                    if (editTitleInput.isNotBlank()) {
-                        viewModel.updateWorkout(
-                            workout.copy(
-                                title = editTitleInput,
-                                durationMinutes = duration,
-                                caloriesBurned = calories,
-                                date = editDateInput
-                            )
+                    viewModel.updateWorkout(
+                        workout.copy(
+                            title = editTitleInput,
+                            date = editDateInput,
+                            durationMinutes = duration,
+                            caloriesBurned = calories
                         )
-                        workoutToEdit = null
-                    }
+                    )
+                    workoutToEdit = null
                 }) {
-                    Text("Обнови")
+                    Text("Запази")
                 }
             },
             dismissButton = {

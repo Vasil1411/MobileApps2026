@@ -1,6 +1,7 @@
 package com.example.fitnessmealtracker.ui.workouts
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +23,7 @@ fun ExerciseDetailScreen(
     val exercises by viewModel.getExercisesForWorkout(workout.id).collectAsState(initial = emptyList())
 
     var showAddExerciseDialog by remember { mutableStateOf(false) }
-    var exerciseToEdit by remember { mutableStateOf<ExerciseEntity?>(null) } // Задържа упражнението, което се редактира
+    var exerciseToEdit by remember { mutableStateOf<ExerciseEntity?>(null) }
 
     var exerciseNameInput by remember { mutableStateOf("") }
     var setsInput by remember { mutableStateOf("") }
@@ -30,15 +31,14 @@ fun ExerciseDetailScreen(
     var weightInput by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    BackHandler() {
+    BackHandler {
         onBack()
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Упражнения: ${workout.title}") },
-
+                title = { Text("Упражнения: ${workout.title}") }
             )
         },
         floatingActionButton = {
@@ -81,35 +81,68 @@ fun ExerciseDetailScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp)
+                            .padding(vertical = 6.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(16.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = exercise.name, style = MaterialTheme.typography.bodyLarge)
-                                Text(text = "Серии: ${exercise.sets} | Повторения: ${exercise.reps} | Тежест: ${exercise.weight} kg")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = exercise.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Row {
+                                    TextButton(
+                                        onClick = {
+                                            exerciseToEdit = exercise
+                                            exerciseNameInput = exercise.name
+                                            setsInput = exercise.sets.toString()
+                                            repsInput = exercise.reps.toString()
+                                            weightInput = exercise.weight.toString()
+                                            errorMessage = null
+                                            showAddExerciseDialog = true
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                    ) {
+                                        Text("✏️ Редактирай", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    TextButton(
+                                        onClick = { viewModel.deleteExercise(exercise) },
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                    ) {
+                                        Text("🗑️ Изтрий", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
                             }
 
-                            Row {
-                                TextButton(onClick = {
-                                    exerciseToEdit = exercise
-                                    exerciseNameInput = exercise.name
-                                    setsInput = exercise.sets.toString()
-                                    repsInput = exercise.reps.toString()
-                                    weightInput = exercise.weight.toString()
-                                    errorMessage = null
-                                    showAddExerciseDialog = true
-                                }) {
-                                    Text("Редактирай", color = MaterialTheme.colorScheme.primary)
-                                }
-                                TextButton(onClick = { viewModel.deleteExercise(exercise) }) {
-                                    Text("Изтрий", color = MaterialTheme.colorScheme.error)
-                                }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Серии: ${exercise.sets}   |   Повторения: ${exercise.reps}   |   Тежест: ${exercise.weight} kg",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
                             }
                         }
                     }
