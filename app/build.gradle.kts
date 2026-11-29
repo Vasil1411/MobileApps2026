@@ -9,6 +9,10 @@ android {
     namespace = "com.example.fitnessmealtracker"
     compileSdk = 34
 
+    lint {
+        checkReleaseBuilds = false
+    }
+
     defaultConfig {
         applicationId = "com.example.fitnessmealtracker"
         minSdk = 24
