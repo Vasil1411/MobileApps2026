@@ -392,6 +392,7 @@ fun MealsScreen(viewModel: MealViewModel) {
         val baseFat = product.nutriments?.fat100g ?: 0.0
 
         var gramsInput by remember { mutableStateOf("100") }
+        var gramsError by remember { mutableStateOf<String?>(null) }
 
         AlertDialog(
             onDismissRequest = { selectedProductForGrams = null; viewModel.clearScannedProduct() },
@@ -407,25 +408,37 @@ fun MealsScreen(viewModel: MealViewModel) {
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = gramsInput,
-                        onValueChange = { gramsInput = it },
+                        onValueChange = { 
+                            gramsInput = it 
+                            gramsError = null
+                        },
                         label = { Text("Въведете грамаж (g)") },
+                        isError = gramsError != null,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (gramsError != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = gramsError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    val grams = gramsInput.toDoubleOrNull() ?: 100.0
-                    viewModel.appendScannedProduct(
-                        productName = name,
-                        baseKcal = baseKcal,
-                        baseProtein = baseProteins,
-                        baseCarbs = baseCarbs,
-                        baseFat = baseFat,
-                        grams = grams
-                    )
-                    selectedProductForGrams = null
-                    viewModel.clearScannedProduct()
+                    val grams = gramsInput.toDoubleOrNull()
+                    if (grams == null || grams <= 0.0) {
+                        gramsError = "Грамажът трябва да бъде число по-голямо от 0!"
+                    } else {
+                        viewModel.appendScannedProduct(
+                            productName = name,
+                            baseKcal = baseKcal,
+                            baseProtein = baseProteins,
+                            baseCarbs = baseCarbs,
+                            baseFat = baseFat,
+                            grams = grams
+                        )
+                        selectedProductForGrams = null
+                        viewModel.clearScannedProduct()
+                    }
                 }) {
                     Text("Добави към формата")
                 }
