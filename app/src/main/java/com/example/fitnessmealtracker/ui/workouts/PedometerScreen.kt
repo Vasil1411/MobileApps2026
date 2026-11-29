@@ -13,7 +13,7 @@ fun PedometerScreen(
     viewModel: PedometerViewModel,
     onNavigateToHistory: () -> Unit
 ) {
-    val steps = viewModel.stepCount
+    val steps by viewModel.todaySteps.collectAsState(initial = 0)
     val isSensorAvailable = viewModel.isSensorAvailable
 
     Scaffold(
@@ -37,7 +37,7 @@ fun PedometerScreen(
             } else {
                 Text(text = "Изминати стъпки днес:", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = "$steps", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+                Text(text = "${steps ?: 0}", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
             }
 
             Spacer(modifier = Modifier.height(32.dp))
