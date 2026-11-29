@@ -8,8 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.fitnessmealtracker.data.local.entity.MealEntity
-import com.example.fitnessmealtracker.data.remote.OpenFoodFactsApi
 import com.example.fitnessmealtracker.data.remote.dto.ProductDto
+import com.example.fitnessmealtracker.data.repository.FoodRepository
 import com.example.fitnessmealtracker.data.repository.MealRepositoryImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,7 +33,10 @@ data class AddedItemRecord(
     val fat: Double
 )
 
-class MealViewModel(private val repository: MealRepositoryImpl) : ViewModel() {
+class MealViewModel(
+    private val repository: MealRepositoryImpl,
+    private val foodRepository: FoodRepository = FoodRepository()
+) : ViewModel() {
 
     val allMeals: StateFlow<List<MealEntity>> = repository.allMeals
         .stateIn(
@@ -80,9 +83,9 @@ class MealViewModel(private val repository: MealRepositoryImpl) : ViewModel() {
 
         mealNameInput = addedItemsHistory.joinToString(", ") { "${it.name} (${it.grams.toInt()}g)" }
         caloriesInput = addedItemsHistory.sumOf { it.kcal }.toString()
-        proteinInput = String.format(Locale.getDefault(), "%.1f", addedItemsHistory.sumOf { it.protein })
-        carbsInput = String.format(Locale.getDefault(), "%.1f", addedItemsHistory.sumOf { it.carbs })
-        fatInput = String.format(Locale.getDefault(), "%.1f", addedItemsHistory.sumOf { it.fat })
+        proteinInput = String.format(Locale.US, "%.1f", addedItemsHistory.sumOf { it.protein })
+        carbsInput = String.format(Locale.US, "%.1f", addedItemsHistory.sumOf { it.carbs })
+        fatInput = String.format(Locale.US, "%.1f", addedItemsHistory.sumOf { it.fat })
     }
 
     fun clearForm() {
@@ -104,64 +107,55 @@ class MealViewModel(private val repository: MealRepositoryImpl) : ViewModel() {
     var isLoadingProduct by mutableStateOf(false)
         private set
 
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(OpenFoodFactsApi.BASE_URL)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
+    var networkErrorMessage by mutableStateOf<String?>(null)
+        private set
 
-    private val api = retrofit.create(OpenFoodFactsApi::class.java)
+    fun clearNetworkError() {
+        networkErrorMessage = null
+    }
 
     fun fetchProductInfo(barcode: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             isLoadingProduct = true
+            networkErrorMessage = null
             try {
-                val response = api.getProductByBarcode(barcode)
-                scannedProduct = response.product
+                val product = foodRepository.getProductByBarcode(barcode)
+                scannedProduct = product
+                if (product == null) {
+                    networkErrorMessage = "Продуктът не е намерен за този баркод."
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
                 scannedProduct = null
+                networkErrorMessage = "Грешка при връзка със сървъра. Проверете интернет връзката."
             } finally {
                 isLoadingProduct = false
             }
         }
     }
 
-    private var searchJob: Job? = null
     fun searchProductsByName(query: String) {
         if (query.isBlank()) {
             searchResults = emptyList()
             return
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             isLoadingProduct = true
-            var success = false
-            var attempts = 0
-            var results: List<ProductDto> = emptyList()
-
-            // Опитваме до 3 пъти автоматично, ако сървърът бави отговор
-            while (!success && attempts < 3) {
-                attempts++
-                try {
-                    val response = api.searchProducts(query)
-                    results = response.products ?: emptyList()
-                    if (results.isNotEmpty()) {
-                        success = true // Намерихме продукти, спираме цикъла
-                    } else {
-                        kotlinx.coroutines.delay(1000) // Изчакваме 1 секунда преди следващ опит
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    if (attempts >= 3) {
-                        results = emptyList()
-                    } else {
-                        kotlinx.coroutines.delay(1000)
-                    }
+            networkErrorMessage = null
+            try {
+                val results = foodRepository.searchProducts(query)
+                searchResults = results
+                if (results.isEmpty()) {
+                    networkErrorMessage = "Няма намерени продукти за това име."
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                searchResults = emptyList()
+                networkErrorMessage = "Грешка при търсене. Проверете интернет връзката."
+            } finally {
+                isLoadingProduct = false
             }
-
-            searchResults = results
-            isLoadingProduct = false
         }
     }
 

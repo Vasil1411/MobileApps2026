@@ -41,6 +41,14 @@ fun MealsScreen(viewModel: MealViewModel) {
     var mealToEdit by remember { mutableStateOf<MealEntity?>(null) }
     var mealToViewDetails by remember { mutableStateOf<MealEntity?>(null) }
 
+    val networkError = viewModel.networkErrorMessage
+    if (networkError != null) {
+        LaunchedEffect(networkError) {
+            android.widget.Toast.makeText(context, networkError, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.clearNetworkError()
+        }
+    }
+
     if (isScanning) {
         BarcodeScannerScreen(
             onScanResult = { scannedBarcode ->
